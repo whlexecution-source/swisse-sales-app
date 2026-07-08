@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swisse Sales Assistant — ผู้ช่วยขายหน้าร้าน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --red:#EF3124;
+  --red-dark:#B8210F;
+  --ink:#1A1714;
+  --cream:#FBF7F1;
+  --paper:#FFFFFF;
+  --line:#E9E1D6;
+  --purple:#5B3E8E;
+  --gold:#B8862F;
+  --muted:#8A8074;
+  --core:#3E7A5A;
+  --advance:#B8862F;
+  --premium:#5B3E8E;
+  --radius:14px;
+  --shadow: 0 6px 20px rgba(26,23,20,0.08);
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--cream);
+  color:var(--ink);
+  font-family:'IBM Plex Sans Thai','Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{font-family:'Kanit','IBM Plex Sans Thai',sans-serif;}
+
+/* ---- top bar ---- */
+.topbar{
+  background:var(--ink);
+  color:#fff;
+  padding:16px 20px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  position:sticky;
+  top:0;
+  z-index:50;
+}
+.logo-mark{
+  flex-shrink:0;
+  border-radius:11px;
+}
+.topbar .title{
+  font-family:'Kanit';
+  font-weight:600;
+  font-size:15px;
+  opacity:0.92;
+}
+.topbar .sub{
+  font-size:11.5px;
+  opacity:0.55;
+  margin-top:1px;
+}
+
+/* ---- tabs ---- */
+.tabbar{
+  display:flex;
+  gap:6px;
+  background:var(--paper);
+  border-bottom:1px solid var(--line);
+  padding:8px 14px;
+  overflow-x:auto;
+  position:sticky;
+  top:60px;
+  z-index:49;
+}
+.tab-btn{
+  border:none;
+  background:transparent;
+  padding:10px 16px;
+  border-radius:999px;
+  font-family:'IBM Plex Sans Thai';
+  font-weight:600;
+  font-size:14px;
+  color:var(--muted);
+  cursor:pointer;
+  white-space:nowrap;
+  transition:all .15s ease;
+}
+.tab-btn.active{
+  background:var(--red);
+  color:#fff;
+}
+.tab-btn:not(.active):hover{
+  background:var(--cream);
+  color:var(--ink);
+}
+
+main{
+  max-width:980px;
+  margin:0 auto;
+  padding:22px 16px 80px;
+}
+.view{display:none;}
+.view.active{display:block;}
+
+/* ---- quiz ---- */
+.quiz-card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:24px;
+  box-shadow:var(--shadow);
+  margin-bottom:18px;
+}
+.progress-row{
+  display:flex;
+  gap:6px;
+  margin-bottom:18px;
+}
+.progress-dot{
+  height:5px;
+  flex:1;
+  border-radius:4px;
+  background:var(--line);
+}
+.progress-dot.done{background:var(--red);}
+.q-eyebrow{
+  font-size:12.5px;
+  color:var(--red);
+  font-weight:700;
+  letter-spacing:0.4px;
+  margin-bottom:6px;
+}
+.q-title{
+  font-size:21px;
+  font-weight:600;
+  margin:0 0 18px;
+  line-height:1.4;
+}
+.opt-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:10px;
+}
+.opt-btn{
+  border:1.5px solid var(--line);
+  background:var(--cream);
+  border-radius:14px;
+  padding:16px 12px;
+  cursor:pointer;
+  font-family:'IBM Plex Sans Thai';
+  font-size:13.5px;
+  font-weight:500;
+  color:var(--ink);
+  transition:all .15s ease;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  gap:8px;
+}
+.opt-icon{
+  font-size:30px;
+  line-height:1;
+}
+.opt-btn:hover{border-color:var(--red);}
+.opt-btn.selected{
+  background:var(--red);
+  border-color:var(--red);
+  color:#fff;
+}
+.quiz-nav{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:20px;
+}
+.btn{
+  border:none;
+  border-radius:999px;
+  padding:11px 22px;
+  font-family:'IBM Plex Sans Thai';
+  font-weight:600;
+  font-size:14px;
+  cursor:pointer;
+  transition:opacity .15s;
+}
+.btn:disabled{opacity:0.35;cursor:not-allowed;}
+.btn-primary{background:var(--red);color:#fff;}
+.btn-primary:hover:not(:disabled){opacity:0.88;}
+.btn-ghost{background:transparent;color:var(--muted);}
+.btn-ghost:hover{color:var(--ink);}
+
+/* ---- results ---- */
+.results-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:16px;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.results-head h2{font-size:20px;margin:0;}
+.product-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:14px;
+}
+.pcard{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px;
+  box-shadow:var(--shadow);
+  position:relative;
+}
+.pcard.rank1{border:2px solid var(--red);}
+.rank-badge{
+  position:absolute;
+  top:-10px;
+  right:16px;
+  background:var(--red);
+  color:#fff;
+  font-size:11.5px;
+  font-weight:700;
+  padding:4px 12px;
+  border-radius:999px;
+}
+.pimg-wrap{
+  width:100%;
+  height:150px;
+  border-radius:10px;
+  background:var(--cream);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  margin-bottom:12px;
+}
+.pimg-wrap img{
+  max-width:100%;
+  max-height:100%;
+  object-fit:contain;
+}
+.pimg-placeholder{
+  font-family:'Kanit';
+  font-weight:700;
+  font-size:26px;
+  color:#fff;
+  width:56px;
+  height:56px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.pcard .pname{
+  font-family:'Kanit';
+  font-weight:600;
+  font-size:17px;
+  margin:2px 0 4px;
+}
+.pcard .prange{
+  font-size:12px;
+  color:var(--muted);
+  margin-bottom:10px;
+}
+.pcard .pbenefit{
+  font-size:13.5px;
+  line-height:1.6;
+  color:#3a352f;
+  margin-bottom:10px;
+}
+.match-tags{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:12px;
+}
+.match-tag{
+  font-size:11.5px;
+  background:#FCEEE9;
+  color:var(--red-dark);
+  padding:3px 9px;
+  border-radius:999px;
+}
+.pcard .pprice{
+  font-family:'Kanit';
+  font-weight:600;
+  font-size:15px;
+  color:var(--ink);
+}
+.detail-toggle{
+  background:none;border:none;color:var(--red);font-weight:600;font-size:13px;cursor:pointer;padding:0;margin-top:8px;
+}
+.detail-box{
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px dashed var(--line);
+  font-size:13px;
+  line-height:1.7;
+  color:#4a453e;
+  display:none;
+}
+.detail-box.show{display:block;}
+.detail-box b{color:var(--ink);}
+
+/* ---- catalog ---- */
+.filter-row{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:16px;
+}
+.chip{
+  border:1.5px solid var(--line);
+  background:var(--paper);
+  border-radius:999px;
+  padding:8px 15px;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+  color:var(--muted);
+}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+.search-box{
+  width:100%;
+  padding:12px 16px;
+  border-radius:11px;
+  border:1.5px solid var(--line);
+  font-size:14px;
+  margin-bottom:16px;
+  font-family:'IBM Plex Sans Thai';
+  background:var(--paper);
+}
+
+/* ---- faq ---- */
+.faq-item{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:12px;
+  margin-bottom:10px;
+  overflow:hidden;
+}
+.faq-q{
+  padding:15px 18px;
+  font-weight:600;
+  font-size:14.5px;
+  cursor:pointer;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+}
+.faq-cat{
+  font-size:10.5px;
+  background:var(--cream);
+  color:var(--muted);
+  padding:2px 9px;
+  border-radius:999px;
+  font-weight:600;
+  flex-shrink:0;
+}
+.faq-a{
+  padding:0 18px 16px;
+  font-size:13.5px;
+  line-height:1.7;
+  color:#3a352f;
+  display:none;
+}
+.faq-a.show{display:block;}
+.faq-arrow{transition:transform .2s;color:var(--muted);}
+.faq-arrow.rot{transform:rotate(180deg);}
+
+
+/* ---- admin access ---- */
+.admin-login-card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:24px;
+  box-shadow:var(--shadow);
+  margin-bottom:18px;
+}
+.admin-login-card h3{margin:0 0 8px;}
+.admin-login-card p{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 16px;}
+.admin-form{display:flex;gap:8px;flex-wrap:wrap;}
+.admin-input{
+  flex:1;
+  min-width:220px;
+  padding:12px 16px;
+  border-radius:11px;
+  border:1.5px solid var(--line);
+  font-size:14px;
+  font-family:'IBM Plex Sans Thai';
+  background:var(--paper);
+}
+.admin-panel-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:12px;
+}
+.admin-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:#EAF4EE;
+  color:var(--core);
+  border-radius:999px;
+  padding:6px 12px;
+  font-size:12px;
+  font-weight:700;
+}
+.hidden{display:none !important;}
+
+/* ---- upload ---- */
+.upload-card{
+  background:var(--paper);
+  border:1.5px dashed var(--line);
+  border-radius:var(--radius);
+  padding:30px;
+  text-align:center;
+}
+.upload-card h3{margin-top:0;}
+.file-input-label{
+  display:inline-block;
+  background:var(--ink);
+  color:#fff;
+  padding:12px 24px;
+  border-radius:999px;
+  font-weight:600;
+  font-size:14px;
+  cursor:pointer;
+  margin-top:10px;
+}
+#fileInput{display:none;}
+.status-msg{
+  margin-top:14px;
+  font-size:13.5px;
+  padding:10px 14px;
+  border-radius:8px;
+  display:none;
+}
+.status-msg.ok{background:#EAF4EE;color:var(--core);display:block;}
+.status-msg.err{background:#FCEDEE;color:var(--red-dark);display:block;}
+.data-schema{
+  text-align:right;
+  font-size:12.5px;
+  color:var(--muted);
+  margin-top:20px;
+  line-height:1.8;
+}
+.empty-state{
+  text-align:center;
+  padding:50px 20px;
+  color:var(--muted);
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <svg class="logo-mark" width="46" height="46" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="100" height="100" rx="22" fill="#EF3124"/>
+    <ellipse cx="50" cy="50" rx="38" ry="21" fill="#0B1520"/>
+    <text x="50" y="59" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="30" fill="#ffffff">Swisse</text>
+    <circle cx="50" cy="27" r="4.2" fill="#EF3124"/>
+  </svg>
+  <div>
+    <div class="title">ผู้ช่วยขายหน้าร้าน</div>
+    <div class="sub">แนะนำสินค้าให้ตรงใจลูกค้า • ข้อมูลอัปเดตล่าสุด</div>
+  </div>
+</div>
+
+<div class="tabbar">
+  <button class="tab-btn active" data-view="recommend">🎯 แนะนำสินค้า</button>
+  <button class="tab-btn" data-view="catalog">📋 สินค้าทั้งหมด</button>
+  <button class="tab-btn" data-view="faq">💬 คำถามที่พบบ่อย</button>
+  <button class="tab-btn" data-view="upload">🔒 นำเข้าข้อมูล</button>
+</div>
+
+<main>
+
+  <!-- ================= RECOMMEND VIEW ================= -->
+  <div class="view active" id="view-recommend">
+    <div id="quizWrap"></div>
+    <div id="resultsWrap"></div>
+  </div>
+
+  <!-- ================= CATALOG VIEW ================= -->
+  <div class="view" id="view-catalog">
+    <input type="text" class="search-box" id="catalogSearch" placeholder="ค้นหาสินค้า เช่น คอลลาเจน, ภูมิคุ้มกัน, ผิว...">
+    <div class="filter-row" id="catalogFilters"></div>
+    <div class="product-grid" id="catalogGrid"></div>
+  </div>
+
+  <!-- ================= FAQ VIEW ================= -->
+  <div class="view" id="view-faq">
+    <input type="text" class="search-box" id="faqSearch" placeholder="ค้นหาคำถาม เช่น ราคา, ผลข้างเคียง, วิธีทาน...">
+    <div id="faqList"></div>
+  </div>
+
+  <!-- ================= UPLOAD VIEW ================= -->
+  <div class="view" id="view-upload">
+    <div class="admin-login-card" id="adminLoginCard">
+      <h3>🔒 สำหรับแอดมินเท่านั้น</h3>
+      <p>กรุณาเข้าสู่ระบบก่อนนำเข้าไฟล์ Excel หรือรีเซ็ตข้อมูล เพื่อป้องกันผู้ใช้ทั่วไปอัปโหลดและแก้ไขข้อมูลเอง</p>
+      <div class="admin-form">
+        <input type="password" class="admin-input" id="adminPassword" placeholder="กรอกรหัสผ่านแอดมิน">
+        <button class="btn btn-primary" id="adminLoginBtn">เข้าสู่ระบบ</button>
+      </div>
+      <div class="status-msg" id="adminStatus"></div>
+    </div>
+
+    <div id="adminUploadPanel" class="hidden">
+      <div class="admin-panel-head">
+        <span class="admin-badge">✓ Admin Login แล้ว</span>
+        <button class="btn btn-ghost" id="adminLogoutBtn" style="text-decoration:underline;">ออกจากระบบ</button>
+      </div>
+      <div class="upload-card">
+        <h3>📁 นำเข้าไฟล์ข้อมูลสินค้า (Excel)</h3>
+        <p style="color:var(--muted);font-size:13.5px;">อัปโหลดไฟล์ .xlsx ที่มีชีทชื่อ <b>"สินค้า"</b> (และ "FAQ และการตอบข้อโต้แย้ง" ถ้ามี) เพื่ออัปเดตราคา สต็อก และรายการสินค้าให้เป็นปัจจุบัน — ข้อมูลจะถูกจดจำไว้ในเครื่องนี้สำหรับการใช้งานครั้งถัดไป</p>
+        <label class="file-input-label" for="fileInput">เลือกไฟล์ Excel</label>
+        <input type="file" id="fileInput" accept=".xlsx,.xls">
+        <div class="status-msg" id="uploadStatus"></div>
+        <div style="margin-top:16px;">
+          <button class="btn btn-ghost" id="resetDataBtn" style="text-decoration:underline;">↺ รีเซ็ตเป็นข้อมูลตัวอย่างเริ่มต้น</button>
+        </div>
+        <div class="data-schema">
+          <b>คอลัมน์ที่ระบบอ่าน (ชีท "สินค้า"):</b><br>
+          รหัสสินค้า / ชื่อสินค้า / หมวดหมู่ใหญ่ / กลุ่มผลิตภัณฑ์ (Range) / ราคา (บาท) / ระดับราคาต่อวัน / ส่วนผสม / คุณสมบัติ-ประโยชน์ / Tag ความต้องการ / จุดขาย (USP) / วิธีทาน
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+/* ============ DEFAULT EMBEDDED DATA ============ */
+const DEFAULT_DATA = {
+"products": [
+{"code": "B01","name": "Grape Seed (เกรปซีด)","category": "ความงาม","range": "Swipe Bright","ingredients": "สารสกัดจากเมล็ดองุ่น (Grape Seed Extract)","benefits": "ลดการอักเสบ ลดรอยแดงจากสิว ผิวเรียบเนียนขึ้น","tags": "วัยเริ่มทำงาน (20+), มีปัญหารอยแดง/ผิวไม่เรียบเนียน, งบประหยัด","usp": "สารต้านอนุมูลอิสระจากธรรมชาติ ราคาย่อมเยา","howto": "วันละ 1-2 เม็ด","image":"https://img1.pic.in.th/images/Grape-Seed.png"},
+{"code": "B02","name": "Sunneday (ซันนี่เดย์)","category": "ความงาม","range": "Swipe Bright","ingredients": "นูทร็อกซัน + แอสต้าแซนธิน","benefits": "ปกป้องผิวจากแสงแดด ผิวกระจ่างใส เปล่งประกาย","tags": "คนออกแดดบ่อย/ชอบกิจกรรมกลางแจ้ง, ต้องการผิวกระจ่างใส","usp": "เสริมการปกป้องผิวจากแสงแดดจากภายใน คู่กับกันแดดทาผิว","howto": "วันละ 1 แคปซูล","image":"https://img2.pic.in.th/SUNNEDAY.png"},
+{"code": "B03","name": "Astaxanthin + Gluta (แอสต้าแซนธิน+กลูต้า)","category": "ความงาม","range": "Swipe Bright","ingredients": "แอสต้าแซนทิน 6 มก. + กลูต้าไธโอน","benefits": "ผิวกระจ่างใส สีผิวสม่ำเสมอ","tags": "ต้องการผิวขาวกระจ่างใสเร่งด่วน, งบปานกลาง-สูง","usp": "ผิวขาวใสเป้าหมายชัดเจน เห็นผลไว","howto": "วันละ 1 แคปซูล","image":"https://img1.pic.in.th/images/Swisse-Astaxanthin--Gluta.png"},
+{"code": "B04","name": "Collagen Gold (คอลลาเจน โกลด์)","category": "ความงาม","range": "Hey Glow Getter","ingredients": "คอลลาเจน + โคเอนไซม์คิวเท็น (CoQ10)","benefits": "ผิวเปล่งประกาย ผิวตึงกระชับ","tags": "วัย 25-35, ต้องการผิวเปล่งปลั่งมีออร่า","usp": "คอลลาเจน+CoQ10 บำรุงผิวให้ดูมีชีวิตชีวา","howto": "วันละ 2-3 เม็ด","image":"https://img1.pic.in.th/images/collagen-gold.png"},
+{"code": "B05","name": "Biotin Forte with Vitamin C + Zinc (ไบโอติน ฟอร์เต้)","category": "ความงาม","range": "Get Nourished","ingredients": "ไบโอติน + วิตามินซี + ซิงค์","benefits": "บำรุงและฟื้นฟูเส้นผมให้แข็งแรง","tags": "คนผมร่วง/ผมเสีย, ต้องการบำรุงผมโดยเฉพาะ, งบประหยัด","usp": "สูตรเฉพาะบำรุงเส้นผม ราคาย่อมเยา","howto": "วันละ 1 เม็ด ","image":"https://img2.pic.in.th/Biotin-forte-with-vitamin-c--zinc.png"},
+{"code": "B06","name": "HSN+ (เอชเอสเอ็น พลัส)","category": "ความงาม","range": "Get Nourished","ingredients": "ไบโอติน + สารอาหารบำรุงผม ผิว เล็บ","benefits": "ดูแลผม ผิว เล็บ แบบ 3in1","tags": "ต้องการดูแลผม ผิว เล็บ ครบในเม็ดเดียว, งบประหยัด","usp": "คุ้มค่า ดูแลได้ 3 จุดพร้อมกัน","howto": "วันละ 1 เม็ด","image":"https://img1.pic.in.th/images/HSN.png"},
+{"code": "B07","name": "Collagen + Grape Seed (คอลลาเจน+เกรปซีด)","category": "ความงาม","range": "Revive & Renew","ingredients": "คอลลาเจน + สารสกัดเมล็ดองุ่น","benefits": "ผิวชุ่มชื้น ลดริ้วรอยก่อนวัย","tags": "วัย 30 ปีขึ้นไป, เริ่มมีริ้วรอย/ผิวขาดความชุ่มชื้น","usp": "เจาะกลุ่มริ้วรอยก่อนวัยและความชุ่มชื้นผิวโดยเฉพาะ","howto": "วันละ 3 เม็ด ระหว่างหรือหลังอาหารทันทีและดื่มน้ำตามมากๆ","image":"https://img2.pic.in.th/CollagenGrape-seed.png"},
+{"code": "B08","name": "REJU+ (รีจู พลัส)","category": "ความงาม","range": "Revive & Renew (Premium)","ingredients": "Tibetan Sea Buckthorn Extract (CyanthOx) 250mg, Vitamin C 50mg, Niacinamide 8mg","benefits": "กระตุ้นการสร้างเซลล์ผิวใหม่ (Stem Cells) ผิวเต่งตึง ชุ่มชื้น ต้านอนุมูลอิสระสูงกว่าเกรปซีด 9 เท่า ปกป้องผิวจากแสงแดด ชะลอผิวแก่ก่อนวัย","tags": "วัย 30+ ที่กังวลเรื่องผิวโดยรวม, คนโดนแดดบ่อย/ชอบกิจกรรมกลางแจ้ง, คนที่เพิ่งทำหัตถการหรือต้องการบำรุงผิวระดับเซลล์ลึก, งบพรีเมียม","usp": "สารสกัดซีบัคธอร์นจากทิเบต ให้ Proanthocyanidins สูงกว่าเกรปซีด 1.6 เท่า/เม็ด งานวิจัยรองรับเพิ่ม Stem Cells ได้ถึง 40% ผลิตจากออสเตรเลีย","howto": "ทานวันละ 1-2 เม็ด","image":"https://img2.pic.in.th/REju.png"},
+{"code": "H01","name": "Lutein Pro+ (ลูทีน โปร พลัส)","category": "สุขภาพ","range": "สุขภาพดวงตา","ingredients": "ลูทีน ซีแซนทีน โกจิเบอร์รี่","benefits": "บำรุงสายตา กรองแสงสีฟ้า","tags": "คนใช้จอคอมพิวเตอร์/มือถือนาน, วัยทำงาน, ผู้สูงอายุที่กังวลเรื่องสายตา","usp": "เจาะกลุ่มถนอมสายตาจากแสงหน้าจอโดยเฉพาะ","howto": "วันละ 1-2 เม็ด","image":"https://img1.pic.in.th/images/Lutein-Pro.png"},
+{"code": "H02","name": "Calcium + Vitamin D3 (แคลเซียม + วิตามินดี3)","category": "สุขภาพ","range": "กระดูกและฟัน","ingredients": "แคลเซียมซิเตรต + วิตามินดี3","benefits": "เสริมสร้างกระดูกและฟัน ดูดซึมดีกว่า ไม่ท้องผูก","tags": "ผู้สูงอายุ, ผู้หญิงวัยทอง, คนกังวลเรื่องกระดูกพรุน","usp": "สูตรซิเตรตดูดซึมดีไม่ก่อท้องผูกเหมือนแคลเซียมทั่วไป","howto": "วันละ 1 เม็ด","image":"https://img1.pic.in.th/images/CALCIUM--VITAMIN-D3.png"},
+{"code": "H03","name": "Magnesium (แมกนีเซียม)","category": "สุขภาพ","range": "ผ่อนคลาย/กล้ามเนื้อ","ingredients": "แมกนีเซียมซิเตรต ดูดซึมได้ดี","benefits": "ลดภาวะเครียด ลดไมเกรน บรรเทาอาการหดเกร็งกล้ามเนื้อ","tags": "คนเครียด/นอนไม่หลับ, คนออกกำลังกาย/ตะคริวบ่อย, ปวดหัวไมเกรน","usp": "ซิเตรตดูดซึมดีกว่าฟอร์มทั่วไป","howto": "วันละ1-2 เม็ด","image":"https://img2.pic.in.th/Magnesium.png"},
+{"code": "H04","name": "Magnesium Glycinate (แมกนีเซียม ไกลซิเนต)","category": "สุขภาพ","range": "ผ่อนคลาย/กล้ามเนื้อ","ingredients": "แมกนีเซียม ไกลซิเนต","benefits": "ช่วยในการนอนหลับได้เป็นอย่างดี บรรเทาอาหารไมเกรน ช่วยบรรเทาอาการหดเกรงกล้ามเนื้อ การดูดซึม ดูดได้ดีกว่าวิเดรต 3 เท่า","tags": "คนรุ่นใหม่ที่ชอบทำกิจกรรมที่ใช้การเคลื่อนไหวร่างกาย (Physical active lifestyle) และผู้ที่ได้รับแมกนีเซียม ไม่เพียงพอจากการรับประทานอาหาร","usp": "หนึ่งเดียวที่ใช้ แมกนีเซียม ไกลซิเนต ปริมาณสูงที่สุด","howto": "วันละ1-2 เม็ด","image":"https://img2.pic.in.th/Magnesium-Glycinate.png"},
+{"code": "H05","name": "Vitamin C 1000 mg (เม็ด)","category": "สุขภาพ","range": "ภูมิคุ้มกัน","ingredients": "วิตามินซี 1000 มก.","benefits": "เสริมภูมิคุ้มกัน เม็ดเล็กทานง่าย ไม่ระคายเคืองกระเพาะ","tags": "ทุกวัยที่ต้องการเสริมภูมิคุ้มกัน, คนป่วยง่าย","usp": "สูตรไม่ระคายเคืองกระเพาะ ทานง่าย","howto": "วันละ 1-2 เม็ด","image":"https://img1.pic.in.th/images/vitamin-c-1000-mg.png"},
+{"code": "H06","name": "C Acerola Plus 2000 mg (เม็ดเคี้ยว)","category": "สุขภาพ","range": "ภูมิคุ้มกัน/พลังงาน","ingredients": "อะเซโรลาเชอร์รี่","benefits": "เสริมสร้างภูมิคุ้มกัน รสเชอร์รี่น้ำผึ้งเคี้ยวอร่อย","tags": "เด็กโต/วัยรุ่นที่ไม่ชอบกลืนเม็ดยา, คนต้องการพลังงานเร่งด่วน","usp": "เม็ดเคี้ยวรสชาติดี ทานง่ายกว่าแบบกลืน","howto": "วันละ 1-2 เม็ด","image":"https://img2.pic.in.th/C-Acerola-plus.png"},
+{"code": "H07","name": "Multivitamin with B Vitamins (มัลติวิตามินผสมวิตามินบี)","category": "สุขภาพ","range": "พลังงาน/ผ่อนคลาย","ingredients": "โสมเกาหลี + วิตามินบีรวม","benefits": "ฟื้นฟูร่างกายจากความเครียด สร้างพลังงาน ช่วยผ่อนคลาย","tags": "คนทำงานหนัก/เครียดสะสม, ต้องการพลังงานและการผ่อนคลาย","usp": "ผสมโสมเกาหลีเสริมความแข็งแรง","howto": "วันละ 1 เม็ด","image":"https://img1.pic.in.th/images/Multivitamin-With-B.png"},
+{"code": "H08","name": "Multivitamin with Folic Acid (มัลติวิตามินผสมโฟลิคแอซิด)","category": "สุขภาพ","range": "บำรุงเลือด/พลังงาน","ingredients": "โฟลิคแอซิด + สารอาหารสำคัญ","benefits": "บำรุงเลือด สร้างพลังงาน เพิ่มความแข็งแรง","tags": "ผู้หญิงวัยเจริญพันธุ์, คนที่ต้องการบำรุงเลือด","usp": "เจาะกลุ่มบำรุงเลือดโดยเฉพาะ","howto": "วันละ 1 เม็ด","image":"https://img2.pic.in.th/Multivitamin-white-folic-acid.png"},
+{"code": "H09","name": "Cranberry (แครนเบอร์รี่)","category": "สุขภาพ","range": "ระบบทางเดินปัสสาวะ","ingredients": "สารสกัดแครนเบอร์รี่","benefits": "ช่วยการทำงานของระบบทางเดินปัสสาวะ","tags": "ผู้หญิงที่กังวลเรื่องกระเพาะปัสสาวะอักเสบ/ติดเชื้อทางเดินปัสสาวะบ่อย","usp": "เจาะกลุ่มปัญหาทางเดินปัสสาวะโดยตรง","howto": "วันละ 1 เม็ด","image":"https://img1.pic.in.th/images/Cranberry.png"},
+{"code": "H10","name": "Essential Multivitamin (เอสเซนเชียล มัลติวิตามิน)","category": "สุขภาพ","range": "พลังงาน/ภูมิคุ้มกัน","ingredients": "เห็ดชิตาเกะ + วิตามินรวม (สูตรวีแกน)","benefits": "ลดภาวะเครียดจากร่างกายและจิตใจ เพิ่มพลังงานและความคล่องตัว","tags": "คนทานมังสวิรัติ/วีแกน, คนต้องการมัลติวิตามินพื้นฐานครบถ้วน","usp": "สูตรวีแกน ครอบคลุมทุกกลุ่มลูกค้า","howto": "วันละ 1 เม็ด","image":"https://img2.pic.in.th/Essential-Multivitamin.png"},
+{"code": "H11","name": "Lecithin (เลซิติน)","category": "สุขภาพ","range": "ตับ/เผาผลาญไขมัน","ingredients": "เลซิตินสกัดจากถั่วเหลือง","benefits": "ช่วยการทำงานของตับ ช่วยขจัดสารพิษ ช่วยเผาผลาญไขมัน","tags": "คนดื่มแอลกอฮอล์บ่อย, คนต้องการดูแลตับและระบบเผาผลาญ","usp": "เจาะกลุ่มดูแลตับและไขมันโดยเฉพาะ","howto": "วันละ 1 เม็ด","image":"https://img1.pic.in.th/images/Lecithin.png"},
+{"code": "H12","name": "Daily Active Probiotics (เดลี่ แอคทีฟ โพรไบโอติกส์)","category": "สุขภาพ","range": "ระบบทางเดินอาหาร","ingredients": "จุลินทรีย์ 3 สายพันธุ์","benefits": "ช่วยเรื่องระบบทางเดินอาหาร สมดุลจุลินทรีย์ที่ดีในช่องคลอด","tags": "ผู้หญิงที่ต้องการดูแลทั้งระบบย่อยอาหารและสุขภาพช่องคลอด","usp": "สูตรเฉพาะดูแล 2 ระบบพร้อมกันสำหรับผู้หญิง","howto": "วันละ 1 แคปซูล","image":"https://img1.pic.in.th/images/Daily-Active-Probiotics.png"},
+{"code": "H13","name": "Daily Balance Probiotics (เดลี่ บาลานซ์ โพรไบโอติกส์)","category": "สุขภาพ","range": "ระบบทางเดินอาหาร","ingredients": "โพรไบโอติกส์และสารอาหารสำคัญ","benefits": "บำรุงทางเดินอาหารให้แข็งแรง บรรเทาอาการท้องผูก","tags": "คนท้องผูกบ่อย/ระบบย่อยอาหารไม่ดี, ทุกเพศ","usp": "เหมาะเป็นตัวเลือกโพรไบโอติกส์พื้นฐานสำหรับทุกคน","howto": "วันละ 1 เม็ด","image":"https://img1.pic.in.th/images/Daily-Balance-Probiotics.png"},
+{"code": "H14","name": "Me Probiotic+ Gummies (เยลลี่โพรไบโอติก)","category": "สุขภาพ","range": "ระบบทางเดินอาหาร","ingredients": "โพรไบโอติกส์และสารอาหารสำคัญ (รูปแบบเยลลี่)","benefits": "บำรุงทางเดินอาหารให้แข็งแรง บรรเทาอาการท้องผูก","tags": "เด็ก/วัยรุ่นที่ไม่ชอบทานยาเม็ด, คนที่ต้องการทานง่ายเหมือนขนม","usp": "รูปแบบเยลลี่ทานง่าย เหมาะเด็กและผู้ที่กลืนยากลำบาก","howto": "วันละ 2 กัมมี่ส์","image":"https://img2.pic.in.th/Swisse-Me-Probiotic-Gummies.png"},
+{"code": "H15","name": "Vitamin C 1000 mg เม็ดฟู่","category": "สุขภาพ","range": "ภูมิคุ้มกัน","ingredients": "วิตามินซี 1000 มก. (ฟอร์มเม็ดฟู่ ไม่เติมน้ำตาล)","benefits": "เสริมภูมิคุ้มกัน ละลายน้ำดื่มง่าย ไม่เติมน้ำตาล","tags": "คนที่ไม่ชอบกลืนเม็ดยา, ต้องการดื่มแทนน้ำเปล่าเสริมวิตามิน","usp": "ดื่มง่ายละลายไว ไม่เติมน้ำตาล","howto": "วันละ 1 เม็ด ต่อน้ำ 1 แก้ว","image":"https://img1.pic.in.th/images/Vitamin-C-1000-mg_condo.png"},
+{"code": "H16","name": "Apple Cider Vinegar (แอปเปิ้ลไซเดอร์วีเนการ์)","category": "สุขภาพ","range": "ควบคุมน้ำหนัก/น้ำตาล","ingredients": "น้ำส้มสายชูหมักจากแอปเปิ้ล 1200 มก.","benefits": "ช่วยควบคุมระดับน้ำตาล คอเลสเตอรอล ให้รู้สึกอิ่มเร็วและนานขึ้น","tags": "คนควบคุมน้ำหนัก, คนกังวลระดับน้ำตาล/คอเลสเตอรอล (ไม่เหมาะผู้มีโรคกระเพาะ/ไต/เบาหวานที่ใช้อินซูลิน/หญิงตั้งครรภ์)","usp": "ผลิตจากแอปเปิ้ลหมักธรรมชาติ ไม่ใช่สารสังเคราะห์","howto": "วันละ 1 แคปซูล","image":"https://img2.pic.in.th/Swisse-Apple-Cider-Vinegar.png"}
+],
+"faqs": [
+{"category": "ทั่วไป/แบรนด์","question": "Swisse คืออะไร น่าเชื่อถือแค่ไหน","answer": "Swisse เป็นผลิตภัณฑ์เสริมอาหารและวิตามินจากออสเตรเลียตั้งแต่ปี 1969 จำหน่ายอย่างเป็นทางการกว่า 18 ประเทศ ยอดขายอันดับ 1 ในออสเตรเลียและจีน นำเข้าอย่างเป็นทางการในไทยโดย DKSH ภายใต้ H&H Group","priority": "สูง"},
+{"category": "REJU+ / ราคา","question": "ทำไม REJU+ ราคาแพงกว่ายี่ห้ออื่น (920 บาท/30 เม็ด)","answer": "REJU+ ใช้สารสกัดซีบัคธอร์นจากทิเบต (CyanthOx) เข้มข้นให้ Proanthocyanidins สูงกว่าเกรปซีดทั่วไปถึง 1.6 เท่าต่อเม็ด และมีงานวิจัยรองรับว่าเพิ่มปริมาณ Stem Cells ในร่างกายได้ถึง 40% ผลิตจากออสเตรเลีย เทียบกับคู่แข่งในตลาดที่เน้นสารสกัดอื่นและผลิตในไทย จึงมีความเข้มข้นและกลไกออกฤทธิ์ที่ต่างกัน","priority": "สูง"},
+{"category": "REJU+ / วิธีทาน","question": "ต้องทานนานแค่ไหนถึงเห็นผล","answer": "ผลลัพธ์แบ่งเป็นช่วง: 2-4 สัปดาห์แรกผิวดูกระจ่างใสขึ้น ลดการอักเสบทั่วร่างกาย, 4-8 สัปดาห์คอลลาเจนฟื้นฟูให้ผิวแน่นกระชับขึ้น, และระยะยาวช่วยชะลอการเสื่อมของเซลล์ผิวอย่างต่อเนื่อง","priority": "กลาง"},
+{"category": "ความงาม/ทั่วไป","question": "ควรเริ่มจากผลิตภัณฑ์ตัวไหนถ้ายังไม่เคยทานอาหารเสริมผิว","answer": "แนะนำเริ่มจากกลุ่ม Core ราคาประหยัด (ต่ำกว่า 26 บาท/วัน) เช่น Acnocare หรือ Grape Seed ตามปัญหาผิวที่กังวล แล้วค่อยขยับไปกลุ่ม Advance หรือ Premium เมื่อลูกค้าพร้อมลงทุนมากขึ้น","priority": "กลาง"},
+{"category": "สุขภาพ/ความปลอดภัย","question": "ทานอาหารเสริมหลายตัวพร้อมกันได้ไหม","answer": "โดยทั่วไปทานร่วมกันได้ แต่ควรตรวจสอบว่าไม่มีสารอาหารซ้ำซ้อนเกินความจำเป็น และหากลูกค้ามีโรคประจำตัวหรือทานยาอยู่ ให้แนะนำให้ปรึกษาแพทย์หรือเภสัชกรก่อนเสมอ โดยเฉพาะผลิตภัณฑ์อย่าง Apple Cider Vinegar ที่มีข้อควรระวังชัดเจน","priority": "สูง"},
+{"category": "Apple Cider Vinegar","question": "ใครไม่ควรทาน Apple Cider Vinegar","answer": "ผู้มีโรคกระเพาะ/กรดไหลย้อน, ผู้ป่วยโรคไต, ผู้ใช้ยาเบาหวาน/อินซูลิน (เสี่ยงน้ำตาลต่ำ), ผู้ใช้ยาขับปัสสาวะหรือ Digoxin, หญิงตั้งครรภ์/ให้นมบุตร และผู้มีปัญหาเคลือบฟันบาง ควรเลี่ยงหรือปรึกษาแพทย์ก่อนทาน","priority": "สูง"},
+{"category": "สินค้า/สต็อก","question": "ทำไมเม็ดยาติดกันในกระปุก","answer": "เป็นเรื่องปกติจากสารเคลือบของผลิตภัณฑ์บางตัว แนะนำให้ลูกค้าเขย่ากระปุกเบาๆ ทุก 1-2 สัปดาห์ ไม่ใช่ปัญหาคุณภาพสินค้า","priority": "ต่ำ"}
+]
+};
+
+/* ============ QUIZ DEFINITION ============ */
+const QUIZ = [
+  { key:"main", title:"ลูกค้าสนใจดูแลเรื่องใดเป็นหลัก?", multi:false,
+    options:[
+      {label:"ความงาม / ผิวพรรณ", icon:"🧴", kw:[], setCategory:"ความงาม"},
+      {label:"สุขภาพทั่วไป / วิตามิน", icon:"💊", kw:[], setCategory:"สุขภาพ"}
+    ]},
+  { key:"concernBeauty", title:"ปัญหาผิวที่กังวลมากที่สุดคืออะไร?", multi:true, showIf:a=>a.main==="ความงาม",
+    options:[
+      {label:"สิว / ผิวมัน", icon:"😖", kw:["สิว","ผิวมัน"]},
+      {label:"ผิวหมองคล้ำ ไม่กระจ่างใส", icon:"🌥️", kw:["กระจ่างใส","ผิวขาว"]},
+      {label:"ริ้วรอย / ผิวขาดชุ่มชื้น", icon:"⏳", kw:["ริ้วรอย","ชุ่มชื้น","30"]},
+      {label:"ผมร่วง / เล็บเปราะ", icon:"💇", kw:["ผมร่วง","ผมเสีย","ผม ผิว เล็บ","บำรุงผม"]},
+      {label:"โดนแดดบ่อย / เพิ่งทำหัตถการ", icon:"☀️", kw:["โดนแดดบ่อย","หัตถการ","แสงแดด"]}
+    ]},
+  { key:"concernHealth", title:"ปัญหาสุขภาพที่กังวลมากที่สุดคืออะไร?", multi:true, showIf:a=>a.main==="สุขภาพ",
+    options:[
+      {label:"ภูมิคุ้มกัน / ป่วยง่าย", icon:"🛡️", kw:["ภูมิคุ้มกัน","ป่วยง่าย"]},
+      {label:"กระดูก / ข้อต่อ", icon:"🦴", kw:["กระดูก","วัยทอง"]},
+      {label:"เครียด / นอนไม่หลับ / ไมเกรน", icon:"😴", kw:["เครียด","นอนไม่หลับ","ไมเกรน","ตะคริว"]},
+      {label:"ระบบย่อยอาหาร / ท้องผูก", icon:"🚽", kw:["ท้องผูก","ระบบย่อย","ช่องคลอด"]},
+      {label:"ควบคุมน้ำหนัก / น้ำตาล", icon:"⚖️", kw:["น้ำหนัก","น้ำตาล","คอเลสเตอรอล"]},
+      {label:"สายตา / ใช้จอนาน", icon:"👁️", kw:["สายตา","จอคอมพิวเตอร์","หน้าจอ"]},
+      {label:"ตับ / การเผาผลาญ", icon:"🍃", kw:["ตับ","แอลกอฮอล์","เผาผลาญ"]},
+      {label:"ระบบทางเดินปัสสาวะ", icon:"💧", kw:["ปัสสาวะ"]}
+    ]},
+  { key:"age", title:"ช่วงอายุของลูกค้า?", multi:false,
+    options:[
+      {label:"ต่ำกว่า 25 ปี", icon:"🧑", kw:["วัยรุ่น"]},
+      {label:"25-35 ปี", icon:"🧑‍💼", kw:["วัยทำงาน","25-35"]},
+      {label:"35 ปีขึ้นไป", icon:"🧓", kw:["30","วัยทอง","ผู้สูงอายุ"]}
+    ]}
+];
+
+/* ============ STATE ============ */
+let DATA = null;
+let quizStep = 0;
+let answers = {}; // key -> {options:[...selectedOptionObjects], label(s)}
+
+/* ============ ADMIN ACCESS ============
+   Default admin password: SwisseAdmin2026!
+   To change it for your live file:
+   1) Open https://emn178.github.io/online-tools/sha256.html
+   2) Generate SHA-256 from your new password
+   3) Replace ADMIN_PASSWORD_HASH below with the new hash
+   Note: This is a free front-end gate for a static HTML file. For stronger protection,
+   host the upload page behind a free service with real authentication such as Firebase Auth.
+*/
+const ADMIN_PASSWORD_HASH = '768e137e935673c95e475180dd53b8db0d8e6f276265663fcaff7252fbca54ec';
+let isAdmin = sessionStorage.getItem('swisse-admin-login') === 'yes';
+
+async function sha256(text){
+  const data = new TextEncoder().encode(text);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function renderAdminAccess(){
+  const loginCard = document.getElementById('adminLoginCard');
+  const uploadPanel = document.getElementById('adminUploadPanel');
+  if(!loginCard || !uploadPanel) return;
+  loginCard.classList.toggle('hidden', isAdmin);
+  uploadPanel.classList.toggle('hidden', !isAdmin);
+}
+function setAdminStatus(type, msg){
+  const el = document.getElementById('adminStatus');
+  if(!el) return;
+  el.className = 'status-msg ' + type;
+  el.textContent = msg;
+}
+
+function loadData(cb){
+  if(window.storage && window.storage.get){
+    window.storage.get('swisse-catalog-data', false).then(res=>{
+      if(res && res.value){
+        try{ DATA = JSON.parse(res.value); }catch(e){ DATA = DEFAULT_DATA; }
+      } else { DATA = DEFAULT_DATA; }
+      cb();
+    }).catch(()=>{ DATA = DEFAULT_DATA; cb(); });
+  } else {
+    // Fallback for when this file is hosted on its own (outside Claude.ai) —
+    // window.storage doesn't exist there, so we use the browser's localStorage instead.
+    try{
+      const raw = localStorage.getItem('swisse-catalog-data');
+      DATA = raw ? JSON.parse(raw) : DEFAULT_DATA;
+    }catch(e){ DATA = DEFAULT_DATA; }
+    cb();
+  }
+}
+function saveData(){
+  if(window.storage && window.storage.set){
+    window.storage.set('swisse-catalog-data', JSON.stringify(DATA), false).catch(()=>{});
+  } else {
+    try{ localStorage.setItem('swisse-catalog-data', JSON.stringify(DATA)); }catch(e){}
+  }
+}
+
+/* ============ TABS ============ */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view==='catalog') renderCatalog();
+    if(btn.dataset.view==='faq') renderFaq();
+    if(btn.dataset.view==='upload') renderAdminAccess();
+  });
+});
+
+/* ============ QUIZ RENDERING ============ */
+function activeSteps(){
+  return QUIZ.filter(s=> !s.showIf || s.showIf(collectSimpleAnswers()));
+}
+function collectSimpleAnswers(){
+  const out = {};
+  if(answers.main) out.main = answers.main.options[0].setCategory;
+  return out;
+}
+function renderQuiz(){
+  const steps = activeSteps();
+  document.getElementById('resultsWrap').innerHTML = '';
+  if(quizStep >= steps.length){
+    renderResults();
+    return;
+  }
+  const step = steps[quizStep];
+  const sel = answers[step.key] ? answers[step.key].options : [];
+  const html = `
+    <div class="quiz-card">
+      <div class="progress-row">
+        ${steps.map((s,i)=>`<div class="progress-dot ${i<quizStep?'done':(i===quizStep?'done':'')}"></div>`).join('')}
+      </div>
+      <div class="q-eyebrow">คำถามที่ ${quizStep+1} จาก ${steps.length}</div>
+      <h2 class="q-title">${step.title}</h2>
+      <div class="opt-grid">
+        ${step.options.map((o,i)=>`<button class="opt-btn ${sel.some(s=>s.label===o.label)?'selected':''}" data-i="${i}">${o.icon?`<span class="opt-icon">${o.icon}</span>`:''}<span>${o.label}</span></button>`).join('')}
+      </div>
+      <div class="quiz-nav">
+        <button class="btn btn-ghost" id="backBtn" ${quizStep===0?'disabled':''}>← ย้อนกลับ</button>
+        <button class="btn btn-primary" id="nextBtn">${quizStep===steps.length-1?'ดูผลลัพธ์ →':'ถัดไป →'}</button>
+      </div>
+    </div>`;
+  document.getElementById('quizWrap').innerHTML = html;
+
+  document.querySelectorAll('.opt-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const opt = step.options[+btn.dataset.i];
+      if(!answers[step.key]) answers[step.key] = {options:[]};
+      if(step.multi){
+        const idx = answers[step.key].options.findIndex(o=>o.label===opt.label);
+        if(idx>-1) answers[step.key].options.splice(idx,1);
+        else answers[step.key].options.push(opt);
+      } else {
+        answers[step.key].options = [opt];
+      }
+      renderQuiz();
+    });
+  });
+  document.getElementById('backBtn').addEventListener('click', ()=>{ quizStep = Math.max(0,quizStep-1); renderQuiz(); });
+  document.getElementById('nextBtn').addEventListener('click', ()=>{ quizStep++; renderQuiz(); });
+}
+
+/* ============ SCORING ============ */
+function scoreProduct(p, ans){
+  let score = 0;
+  let matched = [];
+  const haystack = [p.tags,p.benefits,p.range,p.ingredients,p.category].join(' ');
+
+  // hard category filter
+  const mainCat = ans.main ? ans.main.options[0].setCategory : null;
+  if(mainCat && p.category !== mainCat) return {score:-999, matched:[]};
+
+  // concern keywords (beauty or health)
+  ['concernBeauty','concernHealth'].forEach(k=>{
+    if(ans[k]){
+      ans[k].options.forEach(o=>{
+        o.kw.forEach(kw=>{
+          if(haystack.indexOf(kw)>-1){ score += 3; if(!matched.includes(o.label)) matched.push(o.label); }
+        });
+      });
+    }
+  });
+
+  // age
+  if(ans.age){
+    ans.age.options[0].kw.forEach(kw=>{
+      if(haystack.indexOf(kw)>-1){ score += 1; }
+    });
+  }
+
+  return {score, matched};
+}
+
+function imgBlock(p){
+  if(p.image){
+    return `<div class="pimg-wrap"><img src="${p.image}" alt="${p.name}"></div>`;
+  }
+  return `<div class="pimg-wrap"><div class="pimg-placeholder" style="background:${catColor(p.category)};">${(p.name||'?').trim().charAt(0)}</div></div>`;
+}
+function catColor(category){
+  if(category==='ความงาม') return 'var(--premium)';
+  if(category==='สุขภาพ') return 'var(--core)';
+  return 'var(--muted)';
+}
+
+function renderResults(){
+  document.getElementById('quizWrap').innerHTML = `
+    <div class="results-head">
+      <h2>✅ สินค้าที่แนะนำสำหรับลูกค้า</h2>
+      <button class="btn btn-ghost" id="restartBtn" style="text-decoration:underline;">↺ เริ่มคำถามใหม่</button>
+    </div>`;
+  document.getElementById('restartBtn').addEventListener('click', ()=>{ answers = {}; quizStep = 0; renderQuiz(); });
+
+  const scored = DATA.products.map(p=>({p, ...scoreProduct(p, answers)}))
+    .filter(x=>x.score > -999)
+    .sort((a,b)=>b.score - a.score);
+
+  const top = scored.slice(0,4);
+
+  if(top.length===0){
+    document.getElementById('resultsWrap').innerHTML = `<div class="empty-state">ไม่พบสินค้าที่ตรงกับเงื่อนไข ลองปรับคำตอบใหม่อีกครั้ง</div>`;
+    return;
+  }
+
+  const cards = top.map((x,i)=>{
+    const p = x.p;
+    return `
+    <div class="pcard ${i===0?'rank1':''}">
+      ${i===0?'<div class="rank-badge">แนะนำที่สุด</div>':''}
+      ${imgBlock(p)}
+      <div class="prange">${p.range} · ${p.code}</div>
+      <div class="pname">${p.name}</div>
+      <div class="pbenefit">${p.benefits}</div>
+      ${x.matched.length? `<div class="match-tags">${x.matched.map(m=>`<span class="match-tag">✓ ${m}</span>`).join('')}</div>`:''}
+      <button class="detail-toggle" data-code="${p.code}">ดูรายละเอียด / จุดขาย ▾</button>
+      <div class="detail-box" id="detail-${p.code}">
+        <div><b>ส่วนผสม:</b> ${p.ingredients}</div>
+        <div><b>จุดขาย:</b> ${p.usp}</div>
+        <div><b>วิธีทาน:</b> ${p.howto}</div>
+        <div><b>เหมาะกับ:</b> ${p.tags}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('resultsWrap').innerHTML = `<div class="product-grid">${cards}</div>`;
+  document.querySelectorAll('.detail-toggle').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.getElementById('detail-'+btn.dataset.code).classList.toggle('show');
+    });
+  });
+}
+
+/* ============ CATALOG ============ */
+let catalogFilter = 'ทั้งหมด';
+function renderCatalog(){
+  const cats = ['ทั้งหมด', ...new Set(DATA.products.map(p=>p.category))];
+  document.getElementById('catalogFilters').innerHTML = cats.map(c=>
+    `<button class="chip ${catalogFilter===c?'active':''}" data-c="${c}">${c}</button>`).join('');
+  document.querySelectorAll('#catalogFilters .chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ catalogFilter = btn.dataset.c; renderCatalog(); });
+  });
+  drawCatalogGrid();
+}
+function drawCatalogGrid(){
+  const q = (document.getElementById('catalogSearch').value||'').toLowerCase();
+  const list = DATA.products.filter(p=>{
+    const matchCat = catalogFilter==='ทั้งหมด' || p.category===catalogFilter;
+    const hay = (p.name+p.benefits+p.ingredients+p.range+p.tags).toLowerCase();
+    return matchCat && hay.indexOf(q)>-1;
+  });
+  document.getElementById('catalogGrid').innerHTML = list.length ? list.map(p=>{
+    return `
+    <div class="pcard">
+      ${imgBlock(p)}
+      <div class="prange">${p.range} · ${p.code}</div>
+      <div class="pname">${p.name}</div>
+      <div class="pbenefit">${p.benefits}</div>
+      <button class="detail-toggle" data-code="cat-${p.code}">ดูรายละเอียด ▾</button>
+      <div class="detail-box" id="detail-cat-${p.code}">
+        <div><b>ส่วนผสม:</b> ${p.ingredients}</div>
+        <div><b>จุดขาย:</b> ${p.usp}</div>
+        <div><b>วิธีทาน:</b> ${p.howto}</div>
+        <div><b>เหมาะกับ:</b> ${p.tags}</div>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty-state">ไม่พบสินค้าที่ตรงกับคำค้นหา</div>`;
+  document.querySelectorAll('#catalogGrid .detail-toggle').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.getElementById('detail-'+btn.dataset.code).classList.toggle('show');
+    });
+  });
+}
+document.getElementById('catalogSearch').addEventListener('input', drawCatalogGrid);
+
+/* ============ FAQ ============ */
+function renderFaq(){
+  const q = (document.getElementById('faqSearch').value||'').toLowerCase();
+  const list = DATA.faqs.filter(f=>(f.question+f.answer+f.category).toLowerCase().indexOf(q)>-1);
+  document.getElementById('faqList').innerHTML = list.length ? list.map((f,i)=>`
+    <div class="faq-item">
+      <div class="faq-q" data-i="${i}">
+        <span>${f.question}</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="faq-cat">${f.category}</span>
+          <span class="faq-arrow">▾</span>
+        </div>
+      </div>
+      <div class="faq-a" id="faqa-${i}">${f.answer}</div>
+    </div>`).join('') : `<div class="empty-state">ไม่พบคำถามที่ตรงกับคำค้นหา</div>`;
+  document.querySelectorAll('.faq-q').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      document.getElementById('faqa-'+el.dataset.i).classList.toggle('show');
+      el.querySelector('.faq-arrow').classList.toggle('rot');
+    });
+  });
+}
+document.getElementById('faqSearch').addEventListener('input', renderFaq);
+
+/* ============ ADMIN LOGIN EVENTS ============ */
+document.getElementById('adminLoginBtn').addEventListener('click', async ()=>{
+  const pass = document.getElementById('adminPassword').value || '';
+  if(!pass.trim()){
+    setAdminStatus('err','กรุณากรอกรหัสผ่านแอดมิน');
+    return;
+  }
+  const hashed = await sha256(pass);
+  if(hashed === ADMIN_PASSWORD_HASH){
+    isAdmin = true;
+    sessionStorage.setItem('swisse-admin-login','yes');
+    document.getElementById('adminPassword').value = '';
+    setAdminStatus('ok','เข้าสู่ระบบสำเร็จ');
+    renderAdminAccess();
+  } else {
+    setAdminStatus('err','รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
+  }
+});
+document.getElementById('adminPassword').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') document.getElementById('adminLoginBtn').click();
+});
+document.getElementById('adminLogoutBtn').addEventListener('click', ()=>{
+  isAdmin = false;
+  sessionStorage.removeItem('swisse-admin-login');
+  renderAdminAccess();
+});
+
+/* ============ UPLOAD ============ */
+document.getElementById('fileInput').addEventListener('change', (e)=>{
+  if(!isAdmin){
+    e.target.value = '';
+    setAdminStatus('err','กรุณา Login ด้วยสิทธิ์ Admin ก่อนอัปโหลดข้อมูล');
+    renderAdminAccess();
+    return;
+  }
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (evt)=>{
+    try{
+      const wb = XLSX.read(evt.target.result, {type:'array'});
+      const sheetName = wb.SheetNames.find(n=>n.includes('สินค้า') && !n.includes('คำถาม')) || wb.SheetNames[0];
+      const ws = wb.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, range:1}); // header is on row 2 of the sheet
+      const headerRow = rows[0];
+      const dataRows = rows.slice(1).filter(r=>r && r[0]);
+      const keyMap = ["code","name","category","range","ingredients","benefits","tags","usp","howto","image"];
+      const products = dataRows.map(r=>{
+        const o = {};
+        keyMap.forEach((k,i)=>{ o[k] = r[i] !== undefined ? r[i] : ''; });
+        return o;
+      });
+
+      let faqs = DATA.faqs;
+      const faqSheetName = wb.SheetNames.find(n=>n.includes('FAQ'));
+      if(faqSheetName){
+        const fws = wb.Sheets[faqSheetName];
+        const frows = XLSX.utils.sheet_to_json(fws, {header:1, range:1});
+        const fdata = frows.slice(1).filter(r=>r && r[0]);
+        faqs = fdata.map(r=>({category:r[0]||'', question:r[1]||'', answer:r[2]||'', priority:r[3]||''}));
+      }
+
+      DATA = {products, faqs};
+      saveData();
+      document.getElementById('uploadStatus').className = 'status-msg ok';
+      document.getElementById('uploadStatus').textContent = `✓ นำเข้าสำเร็จ: ${products.length} รายการสินค้า${faqSheetName ? `, ${faqs.length} คำถาม FAQ`:''} — ระบบจดจำข้อมูลนี้ไว้แล้ว`;
+      answers = {}; quizStep = 0; renderQuiz();
+    }catch(err){
+      document.getElementById('uploadStatus').className = 'status-msg err';
+      document.getElementById('uploadStatus').textContent = '✗ ไม่สามารถอ่านไฟล์ได้ กรุณาตรวจสอบรูปแบบไฟล์ (ต้องมีชีทชื่อ "สินค้า")';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+});
+document.getElementById('resetDataBtn').addEventListener('click', ()=>{
+  if(!isAdmin){
+    setAdminStatus('err','กรุณา Login ด้วยสิทธิ์ Admin ก่อนรีเซ็ตข้อมูล');
+    renderAdminAccess();
+    return;
+  }
+  if(!confirm('ยืนยันรีเซ็ตข้อมูลกลับเป็นตัวอย่างเริ่มต้น?')) return;
+  DATA = DEFAULT_DATA;
+  saveData();
+  document.getElementById('uploadStatus').className = 'status-msg ok';
+  document.getElementById('uploadStatus').textContent = '✓ รีเซ็ตกลับเป็นข้อมูลตัวอย่างเริ่มต้นแล้ว';
+  answers = {}; quizStep = 0; renderQuiz();
+});
+
+/* ============ INIT ============ */
+loadData(()=>{ renderQuiz(); renderAdminAccess(); });
+</script>
+</body>
+</html>
